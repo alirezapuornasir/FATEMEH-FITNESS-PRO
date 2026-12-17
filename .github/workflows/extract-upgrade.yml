@@ -95,3 +95,5 @@ jobs:
           name: FATEMEH-FITNESS-PRO-KINETIC-PRO-APK
           path: FATEMEH_FITNESS_PRO/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# Re-run after dependency fix
