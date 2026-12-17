@@ -73,3 +73,5 @@ jobs:
           git add FATEMEH_FITNESS_PRO
           git commit -m "feat: extract and upgrade Kinetic Pro fitness app" || echo "No changes"
           git push
+
+# Trigger Kinetic Pro rebuild
