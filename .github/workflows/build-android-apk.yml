@@ -45,6 +45,14 @@ jobs:
           echo "Extracted project files:"
           find extracted -maxdepth 5 -type f | head -200
 
+      - name: Upload Extracted Source For Inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: FATEMEH-FITNESS-PRO-SOURCE
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Locate Android Project
         id: project
         run: |
