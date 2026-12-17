@@ -18,8 +18,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re, shutil
-          from PIL import Image
-          root=Path('FATEMEH_FITNESS_PRO')
+                    root=Path('FATEMEH_FITNESS_PRO')
           app=root/'app.js'
           s=app.read_text()
           s=s.replace('return `<article class="exercise-card"><div class="exercise-icon">${[\'▣\',\'◌\',\'⌁\',\'✦\',\'▤\',\'◉\'][i%6]}</div><div class="exercise-main"><h4>${escapeHTML(ex.name)}</h4>',
@@ -75,3 +74,24 @@ jobs:
           git push
 
 # Trigger Kinetic Pro rebuild
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        working-directory: FATEMEH_FITNESS_PRO/android
+        run: gradle --no-daemon clean assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FATEMEH-FITNESS-PRO-KINETIC-PRO-APK
+          path: FATEMEH_FITNESS_PRO/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
