@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111114"><meta name="description" content="FATEMEH FITNESS PRO — همراه هوشمند تمرین و تناسب اندام">
+<title>FATEMEH FITNESS PRO</title>
+<style>
+:root{--bg:#0d0d10;--panel:#17171d;--line:#292932;--red:#f04452;--muted:#a3a3ad;--white:#f7f7fa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#3b1018 0,transparent 34%),var(--bg);color:var(--white);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+header{padding:22px max(5vw,18px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0d0d10eF;backdrop-filter:blur(12px);z-index:5}
+.brand{font-weight:900;letter-spacing:1px}.brand b{color:var(--red)}nav{display:flex;gap:18px}nav a{color:var(--muted);text-decoration:none;font-size:14px}
+main{max-width:1120px;margin:auto;padding:32px 18px 70px}.hero{padding:35px 0 28px;display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:center}
+.tag{color:#ff8790;font-size:13px;font-weight:bold}.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.35;margin:10px 0}.hero p{color:var(--muted);max-width:620px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+button,.btn{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:bold;cursor:pointer;background:var(--red);color:white}.secondary{background:#24242c;color:white;border:1px solid var(--line)}
+.hero-card{background:linear-gradient(145deg,#29232a,#17171d);border:1px solid #483039;border-radius:22px;padding:24px;min-height:220px;display:flex;flex-direction:column;justify-content:space-between}.hero-card strong{font-size:28px}.hero-card small{color:var(--muted)}
+h2{font-size:22px;margin:34px 0 15px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px}.metric{font-size:28px;font-weight:900}.muted{color:var(--muted);font-size:13px}.split{display:grid;grid-template-columns:1.2fr .8fr;gap:15px}.exercise{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.exercise:last-child{border:0}.pill{font-size:12px;background:#35191f;color:#ff9ba2;padding:4px 10px;border-radius:30px}
+input{width:100%;padding:12px;background:#101015;border:1px solid var(--line);border-radius:10px;color:white;font:inherit;margin:7px 0 12px}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.progress{height:9px;background:#303039;border-radius:20px;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;width:0;background:var(--red)}
+footer{text-align:center;color:var(--muted);padding:30px;border-top:1px solid var(--line);font-size:12px}
+@media(max-width:720px){nav{display:none}.hero,.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.hero{padding-top:20px}}@media(max-width:430px){.grid{grid-template-columns:1fr}.formrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">FATEMEH <b>FITNESS</b> PRO</div><nav><a href="#dashboard">داشبورد</a><a href="#workout">تمرین‌ها</a><a href="#progress">پیشرفت</a></nav></header>
+<main>
+<section class="hero"><div><div class="tag">نسخه وب • همراه تمرین روزانه</div><h1>قوی‌تر شو؛<br><span style="color:var(--red)">هر روز یک قدم.</span></h1><p>برنامه تمرینت را دنبال کن، فعالیت‌هایت را ثبت کن و روند پیشرفتت را در یک محیط ساده و فارسی ببین.</p><div class="actions"><a class="btn" href="#workout" style="text-decoration:none">شروع تمرین</a><a class="btn secondary" href="#progress" style="text-decoration:none">ثبت پیشرفت</a></div></div><div class="hero-card"><small>FATEMEH FITNESS PRO</small><strong>DISCIPLINE<br>BUILDS RESULTS.</strong><small>تمرکز • استمرار • ریکاوری</small></div></section>
+<section id="dashboard"><h2>نمای کلی</h2><div class="grid">
+<div class="card"><div class="muted">تمرین‌های ثبت‌شده</div><div class="metric" id="sessions">۰</div><div class="muted">از زمان شروع</div></div>
+<div class="card"><div class="muted">وزن آخرین ثبت (کیلوگرم)</div><div class="metric" id="weightMetric">—</div><div class="muted">آخرین اندازه‌گیری</div></div>
+<div class="card"><div class="muted">هدف آب روزانه</div><div class="metric">۸ لیوان</div><div class="muted">مقدار مصرف را پایین ثبت کن</div></div>
+</div></section>
+<section id="workout"><h2>تمرین‌های پیشنهادی</h2><div class="split"><div class="card">
+<div class="exercise"><div><b>قدرتی و عضله‌سازی</b><div class="muted">تمرین مقاومتی و کنترل‌شده</div></div><span class="pill">قدرتی</span></div>
+<div class="exercise"><div><b>تمرین هوازی</b><div class="muted">بهبود آمادگی قلبی‌تنفسی</div></div><span class="pill">هوازی</span></div>
+<div class="exercise"><div><b>انعطاف و تحرک</b><div class="muted">دامنه حرکتی و کنترل بدن</div></div><span class="pill">ریکاوری</span></div>
+<div class="exercise"><div><b>ریکاوری و استراحت</b><div class="muted">خواب و بازیابی مناسب</div></div><span class="pill">بازیابی</span></div>
+</div><div class="card"><b>ثبت تمرین امروز</b><p class="muted">بعد از انجام تمرین، آن را ثبت کن تا در داشبورد شمارش شود.</p><button id="done">ثبت انجام تمرین +۱</button><p class="muted" id="doneMsg" aria-live="polite"></p></div></div></section>
+<section id="progress"><h2>ثبت پیشرفت</h2><div class="split"><div class="card"><b>اندازه‌گیری وزن</b><form id="weightForm"><label class="muted" for="weight">وزن (کیلوگرم)</label><input id="weight" type="number" min="1" max="400" step=".1" placeholder="مثلاً ۶۵٫۵" required><button type="submit">ذخیره وزن</button></form><p class="muted" id="weightMsg" aria-live="polite"></p></div><div class="card"><b>آب مصرفی امروز</b><div class="metric"><span id="water">۰</span> / ۸</div><div class="progress"><span id="waterBar"></span></div><button id="waterAdd">+ یک لیوان آب</button><button class="secondary" id="waterReset">شروع روز جدید</button></div></div></section>
+</main><footer>FATEMEH FITNESS PRO • نسخه وب واکنش‌گرا</footer>
+<script>
+const $=id=>document.getElementById(id);const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let sessions=read('ffp_sessions',0),weights=read('ffp_weights',[]),water=read('ffp_water',0);
+function render(){$('sessions').textContent=sessions.toLocaleString('fa-IR');$('weightMetric').textContent=weights.length?weights.at(-1).toLocaleString('fa-IR'):'—';$('water').textContent=water.toLocaleString('fa-IR');$('waterBar').style.width=Math.min(100,water/8*100)+'%'}
+$('done').onclick=()=>{sessions++;localStorage.setItem('ffp_sessions',sessions);render();$('doneMsg').textContent='تمرین با موفقیت ثبت شد.'};
+$('weightForm').onsubmit=e=>{e.preventDefault();const n=Number($('weight').value);if(n>0&&n<=400){weights.push(n);localStorage.setItem('ffp_weights',JSON.stringify(weights));$('weightMsg').textContent='وزن ذخیره شد.';$('weight').value='';render()}};
+$('waterAdd').onclick=()=>{water=Math.min(20,water+1);localStorage.setItem('ffp_water',water);render()};
+$('waterReset').onclick=()=>{water=0;localStorage.setItem('ffp_water',0);render()};render();
+</script>
+</body></html>
