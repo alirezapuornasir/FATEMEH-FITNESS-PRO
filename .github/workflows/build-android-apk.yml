@@ -1,88 +1,268 @@
-name: Build FATEMEH FITNESS PRO APK
+name: FATEMEH FITNESS PRO - Android APK Builder
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+    paths:
+      - 'FATEMEH_FITNESS_PRO.zip'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
 
+concurrency:
+  group: fatemeh-android-build
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: Build Android APK
+    name: Build and Verify APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      # 1. Download repository
+
+      # STEP 1 - Download repository
+
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Setup Java
+      # STEP 2 - Verify ZIP
+
+      - name: Check Project Archive
+        run: |
+          set -e
+
+          if [ ! -f "FATEMEH_FITNESS_PRO.zip" ]; then
+            echo "::error::Project ZIP not found!"
+            exit 1
+          fi
+
+          echo "ZIP found."
+          ls -lh FATEMEH_FITNESS_PRO.zip
+
+          unzip -t FATEMEH_FITNESS_PRO.zip
+
+      # STEP 3 - Extract project
+
+      - name: Extract Project
+        run: |
+          set -e
+
+          mkdir -p extracted
+
+          unzip -oq FATEMEH_FITNESS_PRO.zip -d extracted
+
+          echo "Extracted files:"
+          find extracted -maxdepth 4 -type f | head -200
+
+      # STEP 4 - Find Android project
+
+      - name: Locate Android Project
+        id: project
+        run: |
+          set -e
+
+          PROJECT_DIR=""
+
+          while IFS= read -r file; do
+            DIR=$(dirname "$file")
+
+            if [ -f "$DIR/app/build.gradle" ] || \
+               [ -f "$DIR/app/build.gradle.kts" ]; then
+
+              if [ -f "$DIR/settings.gradle" ] || \
+                 [ -f "$DIR/settings.gradle.kts" ]; then
+
+                PROJECT_DIR="$DIR"
+                break
+              fi
+            fi
+          done < <(
+            find extracted -type f \
+            \( -name settings.gradle \
+            -o -name settings.gradle.kts \)
+          )
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "::error::Valid Android Gradle project not found."
+            echo "Searching for Gradle files:"
+            find extracted -type f \
+              \( -name "*.gradle" \
+              -o -name "*.gradle.kts" \)
+            exit 1
+          fi
+
+          PROJECT_DIR=$(realpath "$PROJECT_DIR")
+
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+          echo "Android project found:"
+          echo "$PROJECT_DIR"
+
+      # STEP 5 - Setup Java
+
       - name: Setup Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Extract project ZIP
-      - name: Extract Project
-        run: |
-          unzip -o FATEMEH_FITNESS_PRO.zip -d .
+      # STEP 6 - Setup Android SDK
 
-          echo "Project extracted successfully"
-          ls -la FATEMEH_FITNESS_PRO/android
-
-      # 4. Install Gradle 8.7
-      - name: Install Gradle
-        run: |
-          wget https://services.gradle.org/distributions/gradle-8.7-bin.zip
-          unzip -q gradle-8.7-bin.zip
-          echo "$PWD/gradle-8.7/bin" >> $GITHUB_PATH
-
-      # 5. Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      # 6. Install SDK components
-      - name: Install SDK Components
-        run: |
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-35"
-          sdkmanager "build-tools;35.0.0"
+      # STEP 7 - Install SDK
 
-      # 7. Check project
+      - name: Install Android SDK Components
+        run: |
+          set -e
+
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      # STEP 8 - Install Gradle if wrapper is missing
+
+      - name: Prepare Gradle
+        working-directory: ${{ steps.project.outputs.project_dir }}
+        run: |
+          set -e
+
+          if [ -f "./gradlew" ]; then
+
+            chmod +x ./gradlew
+
+            echo "Gradle Wrapper detected."
+
+            ./gradlew --version
+
+          else
+
+            echo "Gradle Wrapper missing."
+
+            wget -q \
+              https://services.gradle.org/distributions/gradle-8.7-bin.zip
+
+            unzip -q gradle-8.7-bin.zip
+
+            echo "$PWD/gradle-8.7/bin" >> "$GITHUB_PATH"
+
+            echo "Gradle 8.7 installed."
+
+          fi
+
+      # STEP 9 - Validate Gradle project
+
       - name: Validate Project
-        working-directory: FATEMEH_FITNESS_PRO/android
+        working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
-          gradle --version
-          gradle tasks
+          set -e
 
-      # 8. Build APK
-      - name: Build APK
-        working-directory: FATEMEH_FITNESS_PRO/android
+          if [ -f "./gradlew" ]; then
+            ./gradlew tasks --no-daemon
+          else
+            gradle tasks --no-daemon
+          fi
+
+      # STEP 10 - Build APK
+
+      - name: Build Debug APK
+        working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
-          gradle assembleDebug --no-daemon --stacktrace
+          set -e
 
-      # 9. Verify APK
-      - name: Verify APK
+          if [ -f "./gradlew" ]; then
+
+            ./gradlew \
+              clean \
+              assembleDebug \
+              --no-daemon \
+              --stacktrace
+
+          else
+
+            gradle \
+              clean \
+              assembleDebug \
+              --no-daemon \
+              --stacktrace
+
+          fi
+
+      # STEP 11 - Locate APK
+
+      - name: Find Generated APK
+        id: apk
+        working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
-          APK="FATEMEH_FITNESS_PRO/android/app/build/outputs/apk/debug/app-debug.apk"
+          set -e
 
-          if [ ! -f "$APK" ]; then
-            echo "APK NOT FOUND!"
+          APK=$(find . -type f \
+            -path "*/build/outputs/apk/debug/*.apk" \
+            ! -name "*unaligned*" \
+            | head -1)
+
+          if [ -z "$APK" ]; then
+            echo "::error::APK was not generated."
+
+            find . -type f -name "*.apk"
+
             exit 1
           fi
 
-          echo "APK BUILD SUCCESSFUL!"
-          ls -lh "$APK"
+          mkdir -p "$GITHUB_WORKSPACE/output"
 
-      # 10. Upload APK
-      - name: Upload APK Artifact
+          cp "$APK" \
+            "$GITHUB_WORKSPACE/output/FATEMEH-FITNESS-PRO.apk"
+
+          echo "apk_path=output/FATEMEH-FITNESS-PRO.apk" \
+            >> "$GITHUB_OUTPUT"
+
+          ls -lh "$GITHUB_WORKSPACE/output/"
+
+      # STEP 12 - Verify APK
+
+      - name: Verify APK
+        run: |
+          set -e
+
+          APK="output/FATEMEH-FITNESS-PRO.apk"
+
+          test -s "$APK"
+
+          file "$APK"
+
+          sha256sum "$APK"
+
+          echo "APK successfully generated."
+
+      # STEP 13 - Upload APK
+
+      - name: Upload Final APK
         uses: actions/upload-artifact@v4
         with:
           name: FATEMEH-FITNESS-PRO-APK
-          path: FATEMEH_FITNESS_PRO/android/app/build/outputs/apk/debug/app-debug.apk
+          path: output/FATEMEH-FITNESS-PRO.apk
           if-no-files-found: error
           retention-days: 30
+
+      # STEP 14 - Build summary
+
+      - name: Build Summary
+        if: always()
+        run: |
+          echo "# FATEMEH FITNESS PRO" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f output/FATEMEH-FITNESS-PRO.apk ]; then
+            echo "## APK BUILD SUCCESSFUL" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "APK generated successfully." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## APK BUILD FAILED" >> "$GITHUB_STEP_SUMMARY"
+          fi
