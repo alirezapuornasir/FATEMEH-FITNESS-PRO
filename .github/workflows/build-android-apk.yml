@@ -23,191 +23,117 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      # 1. دریافت مخزن
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. بررسی فایل ZIP
       - name: Check Project Archive
         run: |
           set -e
-
           if [ ! -f "FATEMEH_FITNESS_PRO.zip" ]; then
             echo "::error::Project ZIP not found!"
             exit 1
           fi
-
           echo "ZIP file found."
           ls -lh FATEMEH_FITNESS_PRO.zip
           unzip -t FATEMEH_FITNESS_PRO.zip
 
-      # 3. استخراج پروژه
       - name: Extract Project
         run: |
           set -e
-
           mkdir -p extracted
-
           unzip -oq FATEMEH_FITNESS_PRO.zip -d extracted
-
           echo "Extracted project files:"
           find extracted -maxdepth 5 -type f | head -200
 
-      # 4. پیدا کردن پروژه اندروید
       - name: Locate Android Project
         id: project
         run: |
           set -e
-
           PROJECT_DIR=""
-
           while IFS= read -r file; do
             DIR=$(dirname "$file")
-
-            if [ -f "$DIR/app/build.gradle" ] || \
-               [ -f "$DIR/app/build.gradle.kts" ]; then
-
+            if [ -f "$DIR/app/build.gradle" ] || [ -f "$DIR/app/build.gradle.kts" ]; then
               PROJECT_DIR="$DIR"
               break
             fi
-
-          done < <(
-            find extracted -type f \
-              \( -name "settings.gradle" -o -name "settings.gradle.kts" \)
-          )
-
+          done < <(find extracted -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \))
           if [ -z "$PROJECT_DIR" ]; then
             echo "::error::Android Gradle project not found."
-
             echo "Gradle files found:"
-            find extracted -type f \
-              \( -name "*.gradle" -o -name "*.gradle.kts" \)
-
+            find extracted -type f \( -name "*.gradle" -o -name "*.gradle.kts" \)
             exit 1
           fi
-
           PROJECT_DIR=$(realpath "$PROJECT_DIR")
-
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Android project: $PROJECT_DIR"
 
-          echo "Android project:"
-          echo "$PROJECT_DIR"
-
-      # 5. نصب Java
       - name: Setup Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      # 6. راه‌اندازی Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: ''
           cmdline-tools-version: 'latest'
 
-      # 7. پذیرش مجوزها و نصب SDK
       - name: Install Android SDK Components
         run: |
           set -e
-
           yes | sdkmanager --licenses
-
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
-
           sdkmanager --list_installed
 
-      # 8. بررسی Gradle
-      - name: Prepare Gradle
-        working-directory: ${{ steps.project.outputs.project_dir }}
-        run: |
-          set -e
+      # The uploaded project archive does not include gradlew/gradle-wrapper.
+      # Install a pinned Gradle distribution instead of failing on a missing wrapper.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-
-            echo "Gradle Wrapper detected."
-
-            ./gradlew --version
-
-          else
-            echo "::error::Gradle Wrapper not found."
-
-            echo "Cannot safely determine the required Gradle version."
-
-            exit 1
-          fi
-
-      # 9. بررسی تنظیمات پروژه
       - name: Validate Project
         working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
           set -e
+          gradle --version
+          gradle tasks --no-daemon --stacktrace
 
-          ./gradlew tasks \
-            --no-daemon \
-            --stacktrace
-
-      # 10. ساخت APK
       - name: Build Debug APK
         working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
           set -e
+          gradle clean assembleDebug --no-daemon --stacktrace
 
-          ./gradlew clean assembleDebug \
-            --no-daemon \
-            --stacktrace
-
-      # 11. پیدا کردن APK
       - name: Find Generated APK
         id: apk
         working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
           set -e
-
-          APK=$(find app/build/outputs/apk/debug \
-            -type f \
-            -name "*.apk" \
-            ! -name "*unaligned*" \
-            2>/dev/null | head -1)
-
+          APK=$(find app/build/outputs/apk/debug -type f -name "*.apk" ! -name "*unaligned*" 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
             echo "::error::APK was not generated."
-
             find . -type f -name "*.apk"
-
             exit 1
           fi
-
           mkdir -p "$GITHUB_WORKSPACE/output"
-
-          cp "$APK" \
-            "$GITHUB_WORKSPACE/output/FATEMEH-FITNESS-PRO.apk"
-
+          cp "$APK" "$GITHUB_WORKSPACE/output/FATEMEH-FITNESS-PRO.apk"
           echo "APK copied successfully."
-
           ls -lh "$GITHUB_WORKSPACE/output/"
 
-      # 12. بررسی APK
       - name: Verify APK
         run: |
           set -e
-
           APK="output/FATEMEH-FITNESS-PRO.apk"
-
           test -s "$APK"
-
           file "$APK"
-
           sha256sum "$APK"
-
           echo "APK verification completed."
 
-      # 13. آپلود APK
       - name: Upload Final APK
         uses: actions/upload-artifact@v4
         with:
@@ -216,24 +142,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # 14. گزارش نهایی
       - name: Build Summary
         if: always()
         run: |
           echo "# FATEMEH FITNESS PRO" >> "$GITHUB_STEP_SUMMARY"
-
           echo "" >> "$GITHUB_STEP_SUMMARY"
-
           if [ -f output/FATEMEH-FITNESS-PRO.apk ]; then
-
             echo "## BUILD SUCCESSFUL" >> "$GITHUB_STEP_SUMMARY"
-
             echo "APK generated successfully." >> "$GITHUB_STEP_SUMMARY"
-
           else
-
             echo "## BUILD FAILED" >> "$GITHUB_STEP_SUMMARY"
-
             echo "Check the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
-
           fi
