@@ -1,0 +1,75 @@
+name: Extract and upgrade Kinetic Pro
+on:
+  push:
+    branches: [kinetic-pro-rebuild]
+    paths:
+      - '.github/workflows/extract-upgrade.yml'
+permissions:
+  contents: write
+jobs:
+  extract-upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original source
+        run: unzip -o FATEMEH_FITNESS_PRO.zip -d .
+      - name: Upgrade app and generate artwork
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          from PIL import Image
+          root=Path('FATEMEH_FITNESS_PRO')
+          app=root/'app.js'
+          s=app.read_text()
+          s=s.replace('return `<article class="exercise-card"><div class="exercise-icon">${[\'▣\',\'◌\',\'⌁\',\'✦\',\'▤\',\'◉\'][i%6]}</div><div class="exercise-main"><h4>${escapeHTML(ex.name)}</h4>',
+                      'return `<article class="exercise-card"><div class="exercise-visual" aria-hidden="true"><img loading="lazy" src="assets/exercises/${encodeURIComponent(ex.id)}.svg" alt=""></div><div class="exercise-main"><h4>${escapeHTML(ex.name)}</h4>')
+          s=s.replace("else if(a==='save-photo')savePhoto();","else if(a==='save-photo')savePhoto();\n    else if(a==='music-toggle')toggleMusic();\n    else if(a==='music-stop')stopMusic();")
+          s=s.replace('  function startTimer(){',"""  let musicObjectUrl=null, musicAudio=null;
+          function toggleMusic(){if(!musicAudio){toast('ابتدا یک فایل موسیقی انتخاب کن.','bad');return;}if(musicAudio.paused){musicAudio.play().then(()=>{$('#musicToggle').textContent='⏸';}).catch(()=>toast('پخش موسیقی توسط دستگاه مسدود شد.','bad'));}else{musicAudio.pause();$('#musicToggle').textContent='▶';}}
+          function stopMusic(){if(musicAudio){musicAudio.pause();musicAudio.currentTime=0;$('#musicToggle').textContent='▶';}}
+          document.addEventListener('change',e=>{if(e.target.id==='musicFile'&&e.target.files?.[0]){const file=e.target.files[0];if(!file.type.startsWith('audio/')){toast('فقط فایل صوتی انتخاب کن.','bad');return;}if(musicObjectUrl)URL.revokeObjectURL(musicObjectUrl);musicObjectUrl=URL.createObjectURL(file);if(musicAudio){musicAudio.pause();musicAudio=null;}musicAudio=new Audio(musicObjectUrl);musicAudio.loop=true;$('#musicName').textContent=file.name;$('#musicToggle').textContent='▶';toast('موسیقی آماده پخش است.','good');}});
+          function startTimer(){""")
+          s=s.replace("  header('home'); render();","""  header('home');
+          try{render();}catch(error){console.error('FATEMEH FITNESS PRO startup error:',error);const root=$('#app');if(root)root.innerHTML='<section class="card startup-error"><h2>بارگذاری برنامه با خطا روبه‌رو شد</h2><p>اطلاعات ذخیره‌شده دست‌نخورده باقی مانده است.</p><button class="btn" onclick="location.reload()">تلاش دوباره</button></section>';}""")
+          app.write_text(s)
+          html=root/'index.html'; h=html.read_text()
+          h=h.replace('  <div class="toast-region" id="toastRegion" aria-live="polite"></div>','''  <section class="music-dock" aria-label="پخش‌کننده موسیقی"><div class="music-meta"><span class="music-note">♫</span><div><strong>موسیقی تمرین</strong><small id="musicName">فایل دلخواهت را انتخاب کن</small></div></div><div class="music-controls"><label class="music-upload" for="musicFile">＋</label><input id="musicFile" type="file" accept="audio/*" hidden><button id="musicToggle" class="music-control" data-action="music-toggle">▶</button><button class="music-control" data-action="music-stop">■</button></div></section>
+          <div class="toast-region" id="toastRegion" aria-live="polite"></div>''')
+          html.write_text(h)
+          css=root/'styles.css'; css.write_text(css.read_text()+"""
+          .exercise-visual{width:112px;min-width:112px;height:112px;border-radius:18px;overflow:hidden;background:#21172f;border:1px solid rgba(183,121,255,.25)}.exercise-visual img{width:100%;height:100%;object-fit:cover}.exercise-card{align-items:center}
+          .music-dock{position:fixed;z-index:40;bottom:14px;left:14px;display:flex;align-items:center;gap:14px;padding:10px 14px;background:rgba(25,21,35,.97);border:1px solid rgba(183,121,255,.4);border-radius:18px;box-shadow:0 12px 40px #0006;max-width:calc(100vw - 28px)}.music-meta{display:flex;align-items:center;gap:10px}.music-meta strong,.music-meta small{display:block}.music-meta small{font-size:10px;color:var(--muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.music-note{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--purple),var(--pink));font-size:22px;color:white}.music-controls{display:flex;gap:7px}.music-control,.music-upload{border:1px solid var(--line);background:var(--panel2);color:var(--text);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;cursor:pointer}.music-control:first-of-type{background:linear-gradient(120deg,var(--purple),var(--pink));color:#160e20}.startup-error{max-width:650px;margin:50px auto;text-align:center}@media(max-width:650px){.exercise-visual{width:84px;min-width:84px;height:84px}.music-dock{bottom:8px;left:8px;padding:8px}.page-content{padding-bottom:100px}}
+          """)
+          data=(root/'data.js').read_text()
+          pairs=re.findall(r"\{id:'([^']+)', name:'([^']+)'",data)
+          exdir=root/'assets/exercises'; exdir.mkdir(parents=True,exist_ok=True)
+          import html
+          for n,(eid,name) in enumerate(pairs):
+            svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360"><defs><linearGradient id="g"><stop stop-color="#321c50"/><stop offset="1" stop-color="#171321"/></linearGradient><linearGradient id="a"><stop stop-color="#bd79ff"/><stop offset="1" stop-color="#ff79c7"/></linearGradient></defs><rect width="360" height="360" rx="34" fill="url(#g)"/><circle cx="278" cy="72" r="44" fill="#b779ff" opacity=".12"/><path d="M38 278 Q180 250 322 278" stroke="#8c68ad" stroke-width="5" fill="none"/><g stroke="url(#a)" stroke-width="13" stroke-linecap="round" fill="none"><circle cx="180" cy="88" r="24" fill="#e9c8ff" stroke="none"/><path d="M180 116 L180 202 M180 142 L110 175 M180 142 L250 175 M180 202 L135 270 M180 202 L225 270"/></g><text x="180" y="318" text-anchor="middle" fill="#fff" font-family="Tahoma,Arial" font-size="21">{html.escape(name)}</text><text x="180" y="342" text-anchor="middle" fill="#c6a9e8" font-family="Arial" font-size="10">FATEMEH FITNESS PRO</text></svg>'
+            (exdir/(eid+'.svg')).write_text(svg)
+          # launcher icons: Android now receives a real app icon at every density
+          icon=Image.open(root/'assets/icon-512.png').convert('RGBA')
+          res=root/'android/app/src/main/res'
+          for folder,size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+            d=res/folder; d.mkdir(parents=True,exist_ok=True)
+            icon.resize((size,size),Image.Resampling.LANCZOS).save(d/'ic_launcher.png')
+            icon.resize((size,size),Image.Resampling.LANCZOS).save(d/'ic_launcher_round.png')
+          mf=root/'android/app/src/main/AndroidManifest.xml'; m=mf.read_text()
+          m=m.replace('android:label="FATEMEH FITNESS PRO"','android:label="FATEMEH FITNESS PRO"\n        android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"')
+          mf.write_text(m)
+          # Mirror web assets into the Android WebView package.
+          www=root/'android/app/src/main/assets/www'
+          for f in ['index.html','styles.css','app.js','data.js','sw.js','manifest.webmanifest']:
+            shutil.copy2(root/f,www/f)
+          if (www/'assets/exercises').exists(): shutil.rmtree(www/'assets/exercises')
+          shutil.copytree(exdir,www/'assets/exercises')
+          for f in ['icon-192.png','icon-512.png','cover-original.png','cover.jpg']: shutil.copy2(root/'assets'/f,www/'assets'/f)
+          PY
+      - name: Commit extracted and upgraded project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add FATEMEH_FITNESS_PRO
+          git commit -m "feat: extract and upgrade Kinetic Pro fitness app" || echo "No changes"
+          git push
